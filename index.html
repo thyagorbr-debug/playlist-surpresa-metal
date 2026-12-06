@@ -344,7 +344,7 @@ async function trackFromArtist(artist) {
       year,
       durationMs: (match && match.durationMs) || pick.length || 0,
       cover: (match && match.cover) ||
-        "https://coverartarchive.org/release/" + release.id + "/front-250",
+        "https://coverartarchive.org/release-group/" + group.id + "/front-250",
       preview: (match && match.preview) || "",
       deezerUrl: (match && match.deezerUrl) || "",
       maUrl
