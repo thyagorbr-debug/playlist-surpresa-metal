@@ -72,6 +72,9 @@
     display:flex;align-items:center;justify-content:center;color:var(--accent);
     font-weight:900;font-size:20px;border:1px solid var(--line);
   }
+  .cover-wrap{position:relative;width:56px;height:56px}
+  .cover-wrap .cover{position:absolute;inset:0}
+  @media (max-width:560px){.cover-wrap{width:48px;height:48px}}
   .t-title{font-weight:800}
   .t-meta{color:var(--muted);font-size:14px}
   .t-meta a{color:var(--accent);text-decoration:none}
@@ -224,27 +227,53 @@ function mbFetch(path, params) {
     mbLast = Date.now();
     const url = "https://musicbrainz.org/ws/2/" + path + "?" +
       new URLSearchParams({ ...params, fmt: "json" });
-    let res = await fetch(url, { headers: { "Accept": "application/json" } });
-    if (res.status === 503) {
-      await new Promise(r => setTimeout(r, 2500));
-      mbLast = Date.now();
-      res = await fetch(url, { headers: { "Accept": "application/json" } });
+    let lastError = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const res = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (res.ok) return res.json();
+        lastError = new Error("MusicBrainz respondeu " + res.status);
+        if (res.status !== 429 && res.status !== 503) throw lastError;
+      } catch (err) {
+        lastError = err;
+        if (err.message && /respondeu (?!429|503)/.test(err.message)) throw err;
+      }
+      if (attempt < 3) {
+        await new Promise(r => setTimeout(r, 2000 * (attempt + 1) + 1000));
+        mbLast = Date.now();
+      }
     }
-    if (!res.ok) throw new Error("MusicBrainz respondeu " + res.status);
-    return res.json();
+    throw lastError || new Error("MusicBrainz não respondeu");
   };
   const p = mbChain.then(run, run);
   mbChain = p.catch(() => {});
   return p;
 }
 
+function deezerSearch(q) {
+  // A API do Deezer não libera leitura direta de outro site; JSONP é o caminho oficial.
+  return new Promise(resolve => {
+    const cb = "dzcb" + Math.random().toString(36).slice(2);
+    const script = document.createElement("script");
+    const done = data => {
+      delete window[cb];
+      script.remove();
+      resolve(data);
+    };
+    window[cb] = done;
+    script.onerror = () => done(null);
+    script.src = "https://api.deezer.com/search?" +
+      new URLSearchParams({ q, limit: "10", output: "jsonp", callback: cb });
+    document.head.appendChild(script);
+    setTimeout(() => { if (window[cb]) done(null); }, 8000);
+  });
+}
+
 async function deezerMatch(artist, title) {
   try {
-    const q = 'artist:"' + artist.replace(/"/g, "") + '" track:"' + title.replace(/"/g, "") + '"';
-    const res = await fetch("https://api.deezer.com/search?" +
-      new URLSearchParams({ q, limit: "5" }));
-    if (!res.ok) return null;
-    const data = await res.json();
+    const q = artist + " " + title;
+    const data = await deezerSearch(q);
+    if (!data) return null;
     const na = norm(artist), nt = norm(title);
     const hit = (data.data || []).find(t =>
       norm(t.artist && t.artist.name) === na &&
@@ -314,7 +343,8 @@ async function trackFromArtist(artist) {
       album: group.title,
       year,
       durationMs: (match && match.durationMs) || pick.length || 0,
-      cover: (match && match.cover) || "",
+      cover: (match && match.cover) ||
+        "https://coverartarchive.org/release/" + release.id + "/front-250",
       preview: (match && match.preview) || "",
       deezerUrl: (match && match.deezerUrl) || "",
       maUrl
@@ -389,9 +419,10 @@ function renderTracks(tracks, genre, countryName) {
   $("tracks").innerHTML = tracks.map((t, i) => `
     <li class="track">
       <span class="num">${i + 1}</span>
-      ${t.cover
-        ? `<img class="cover" src="${esc(t.cover)}" alt="Capa de ${esc(t.album)}" loading="lazy">`
-        : `<span class="cover cover-fallback">${esc((t.artist || "?").slice(0, 1))}</span>`}
+      <span class="cover-wrap">
+        <span class="cover cover-fallback">${esc((t.artist || "?").slice(0, 1))}</span>
+        ${t.cover ? `<img class="cover" src="${esc(t.cover)}" alt="Capa de ${esc(t.album)}" loading="lazy" onerror="this.remove()">` : ""}
+      </span>
       <div>
         <div class="t-title">${esc(t.artist)} — ${esc(t.title)}</div>
         <div class="t-meta">${esc(t.album)}${t.year ? " (" + esc(t.year) + ")" : ""}
