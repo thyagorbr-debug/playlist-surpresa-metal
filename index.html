@@ -1,564 +1,257 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Playlist Surpresa Metal</title>
-<meta name="description" content="Sorteie uma playlist de metal por gênero e país e envie para o TuneMyMusic.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metal Odyssey</title>
+<meta name="description" content="Metal Odyssey — playlist surpresa de metal por gênero e país, com bandas do Metal Archives.">
 <style>
-  :root{
-    --bg:#0d0b09; --panel:#171310; --panel2:#201914; --line:#3a2d22;
-    --text:#f3ead9; --muted:#b8a88f; --accent:#e8b33d; --accent2:#b33a2b;
-    --ok:#7fc97f; --radius:18px;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; background:
-      radial-gradient(900px 500px at 50% -10%, #3a2415 0%, transparent 60%),
-      var(--bg);
-    color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    line-height:1.45;
-  }
-  .wrap{max-width:860px;margin:0 auto;padding:20px 16px 64px}
-  header{text-align:center;padding:28px 0 8px}
-  h1{
-    margin:0;font-size:clamp(30px,7vw,52px);letter-spacing:.02em;
-    text-transform:uppercase;font-weight:900;
-  }
-  h1 .metal{color:var(--accent)}
-  .sub{color:var(--muted);margin:8px auto 0;max-width:560px}
-  .panel{
-    background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line);border-radius:var(--radius);
-    padding:18px;margin-top:20px;
-  }
-  .label{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 10px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{
-    border:1px solid var(--line);background:#120e0b;color:var(--text);
-    padding:9px 14px;border-radius:999px;cursor:pointer;font-size:15px;
-  }
-  .chip[aria-pressed="true"]{background:var(--accent);color:#1a1206;border-color:var(--accent);font-weight:700}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
-  @media (max-width:560px){.row{grid-template-columns:1fr}}
-  select{
-    width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
-    background:#120e0b;color:var(--text);font-size:16px;
-  }
-  input[type="range"]{width:100%;accent-color:var(--accent)}
-  .sizeval{font-weight:800;color:var(--accent)}
-  .bigbtn{
-    width:100%;margin-top:20px;padding:16px;border:0;border-radius:14px;
-    background:linear-gradient(180deg,#f2c14e,var(--accent));color:#1a1206;
-    font-size:19px;font-weight:900;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;
-  }
-  .bigbtn:disabled{opacity:.55;cursor:wait}
-  .status{min-height:24px;color:var(--muted);margin-top:12px;text-align:center}
-  .status.error{color:#ff9a8a}
-  .playlist-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-  .playlist-head h2{margin:0;font-size:22px}
-  .count{color:var(--muted)}
-  ol.tracks{list-style:none;margin:14px 0 0;padding:0}
-  .track{
-    display:grid;grid-template-columns:34px 56px 1fr auto;gap:12px;align-items:center;
-    padding:10px 6px;border-top:1px solid var(--line);
-  }
-  @media (max-width:560px){.track{grid-template-columns:26px 48px 1fr auto}}
-  .num{color:var(--muted);font-weight:700;text-align:right}
-  .cover{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#000}
-  @media (max-width:560px){.cover{width:48px;height:48px}}
-  .cover-fallback{
-    display:flex;align-items:center;justify-content:center;color:var(--accent);
-    font-weight:900;font-size:20px;border:1px solid var(--line);
-  }
-  .cover-wrap{position:relative;width:56px;height:56px}
-  .cover-wrap .cover{position:absolute;inset:0}
-  @media (max-width:560px){.cover-wrap{width:48px;height:48px}}
-  .t-title{font-weight:800}
-  .t-meta{color:var(--muted);font-size:14px}
-  .t-meta a{color:var(--accent);text-decoration:none}
-  .t-meta a:hover{text-decoration:underline}
-  .actions{display:flex;align-items:center;gap:6px}
-  .iconbtn{
-    border:1px solid var(--line);background:#120e0b;color:var(--text);
-    width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:15px;
-  }
-  .iconbtn:hover{border-color:var(--accent)}
-  .export{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
-  .btn{
-    padding:14px;border-radius:12px;border:1px solid var(--line);
-    background:#120e0b;color:var(--text);font-size:16px;font-weight:700;cursor:pointer;
-  }
-  .btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
-  .btn:disabled{opacity:.5;cursor:not-allowed}
-  .hint{color:var(--muted);font-size:14px;margin-top:10px}
-  .history-item{
-    display:flex;justify-content:space-between;gap:10px;align-items:center;
-    padding:10px 0;border-top:1px solid var(--line);
-  }
-  .history-item:first-of-type{border-top:0}
-  .smallbtn{
-    border:1px solid var(--line);background:#120e0b;color:var(--text);
-    padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
-  }
-  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
-  footer a{color:var(--accent)}
-  .hidden{display:none}
+:root{--bg:#0d0d10;--panel:#17171c;--panel2:#1f1f26;--text:#f2f0ea;--muted:#a7a29a;--accent:#e8b33d;--accent2:#c73e2e;--border:#2c2c35}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a2118 0%,var(--bg) 55%);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px;position:relative}
+.langs{position:absolute;top:22px;right:18px;display:flex;gap:6px}
+.langs button{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:5px 10px;font-size:17px;cursor:pointer;line-height:1;opacity:.65}
+.langs button.active{opacity:1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+h1{font-size:clamp(30px,6vw,46px);margin:0 0 6px;letter-spacing:.5px;text-transform:uppercase}
+h1 .gold{color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 26px;font-size:16px;max-width:640px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:18px}
+.label{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#171205;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:22px;margin-top:20px}
+.row>div{flex:1;min-width:220px}
+select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sizeval{color:var(--accent);font-weight:700}
+.go{display:block;width:100%;margin-top:22px;background:linear-gradient(180deg,#f0c04e,var(--accent));color:#171205;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+.go:disabled{opacity:.55;cursor:wait}
+.status{min-height:22px;color:var(--muted);margin:14px 2px 0;font-size:14px}
+.status.err{color:#ff8f7d}
+.track{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.cover{width:58px;height:58px;border-radius:8px;object-fit:cover;background:var(--panel2);flex:0 0 auto}
+.cover-fallback{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--accent)}
+.tinfo{flex:1;min-width:0}
+.tband{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.talbum{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlinks{font-size:12px;margin-top:3px}
+.tlinks a{color:var(--accent);text-decoration:none;margin-right:12px}
+.dur{color:var(--muted);font-size:13px;flex:0 0 auto}
+.iconbtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:999px;width:38px;height:38px;font-size:15px;cursor:pointer;flex:0 0 auto}
+.remove{color:#ff8f7d}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:13px 18px;font-size:15px;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.5}
+.history-item{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--border);font-size:14px}
+.history-item span{color:var(--muted)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:34px;line-height:1.6}
+footer a{color:var(--accent);text-decoration:none}
+.hidden{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Playlist Surpresa <span class="metal">Metal</span></h1>
-    <p class="sub">Escolha o seu gênero preferido e o país. O app sorteia bandas, álbuns e faixas — e prepara a lista para o TuneMyMusic.</p>
-  </header>
-
-  <section class="panel" aria-label="Gerador">
-    <p class="label">Gênero</p>
+  <div class="langs" id="langs">
+    <button data-lang="pt" title="Português">🇧🇷</button>
+    <button data-lang="en" title="English">🇺🇸</button>
+    <button data-lang="es" title="Español">🇪🇸</button>
+  </div>
+  <h1>Metal <span class="gold">Odyssey</span></h1>
+  <p class="sub" data-i18n="sub"></p>
+  <div class="panel">
+    <p class="label" data-i18n="genre"></p>
     <div class="chips" id="genres"></div>
-
     <div class="row">
+      <div><p class="label" data-i18n="country"></p><select id="country"></select></div>
       <div>
-        <p class="label"><label for="country">País das bandas</label></p>
-        <select id="country"></select>
-      </div>
-      <div>
-        <p class="label"><label for="size">Tamanho: <span class="sizeval" id="sizeVal">15 faixas</span></label></p>
-        <input type="range" id="size" min="10" max="25" step="1" value="15">
+        <p class="label"><span data-i18n="size"></span>: <span class="sizeval" id="sizeVal">15</span> <span data-i18n="tracks"></span></p>
+        <input type="range" id="size" min="10" max="25" value="15">
       </div>
     </div>
-
-    <button class="bigbtn" id="generate">Surpreenda-me</button>
-    <div class="status" id="status" role="status" aria-live="polite"></div>
-  </section>
-
-  <section class="panel hidden" id="resultPanel" aria-label="Playlist gerada">
-    <div class="playlist-head">
-      <h2 id="playlistTitle">Sua playlist</h2>
-      <span class="count" id="playlistCount"></span>
+    <button class="go" id="go" data-i18n="go"></button>
+    <p class="status" id="status"></p>
+  </div>
+  <div id="result" class="hidden">
+    <div id="tracks"></div>
+    <div class="actions">
+      <button class="btn primary" id="generate" data-i18n="generate"></button>
+      <button class="btn" id="copy" data-i18n="copy"></button>
+      <button class="btn" id="download" data-i18n="download"></button>
     </div>
-    <ol class="tracks" id="tracks"></ol>
-
-    <div class="export">
-      <button class="btn primary" id="sendTune">Copiar lista e abrir o TuneMyMusic</button>
-      <button class="btn" id="copyList">Só copiar a lista</button>
-      <button class="btn" id="downloadList">Baixar lista (.txt)</button>
-    </div>
-    <p class="hint">
-      No TuneMyMusic: toque em começar, escolha <strong>Texto livre</strong> como origem,
-      cole a lista, confira as faixas e escolha o destino — Spotify, YouTube Music ou Deezer.
-      A autorização da sua conta é feita lá.
-    </p>
-  </section>
-
-  <section class="panel hidden" id="historyPanel" aria-label="Histórico">
-    <p class="label">Playlists salvas neste navegador</p>
+    <p class="hint" data-i18n="hint"></p>
+  </div>
+  <div class="panel hidden" id="historyPanel">
+    <p class="label" data-i18n="history"></p>
     <div id="history"></div>
-  </section>
-
-  <footer>
-    Dados de bandas, álbuns e faixas: MusicBrainz e Deezer.
-    Cada banda mantém o link para a página dela no
-    <a href="https://www.metal-archives.com/" target="_blank" rel="noopener">Metal Archives</a>,
-    que bloqueia a leitura automática dos dados.
-  </footer>
+  </div>
+  <footer id="footer"></footer>
 </div>
-
 <script>
 "use strict";
-
-const GENRES = [
-  ["Death Metal","death metal"],["Black Metal","black metal"],["Thrash Metal","thrash metal"],
-  ["Doom Metal","doom metal"],["Heavy Metal","heavy metal"],["Power Metal","power metal"],
-  ["Progressive Metal","progressive metal"],["Folk Metal","folk metal"],
-  ["Symphonic Metal","symphonic metal"],["Gothic Metal","gothic metal"],
-  ["Grindcore","grindcore"],["Metalcore","metalcore"]
-];
-const COUNTRIES = [
-  ["Qualquer país",""],["Brasil","BR"],["Estados Unidos","US"],["Alemanha","DE"],
-  ["Suécia","SE"],["Finlândia","FI"],["Noruega","NO"],["Reino Unido","GB"],
-  ["França","FR"],["Itália","IT"],["Espanha","ES"],["Polônia","PL"],
-  ["Canadá","CA"],["Japão","JP"],["Austrália","AU"],["Holanda","NL"],
-  ["Grécia","GR"],["Portugal","PT"],["Argentina","AR"],["Chile","CL"],
-  ["México","MX"],["Dinamarca","DK"],["Bélgica","BE"],["Áustria","AT"],
-  ["Suíça","CH"],["Irlanda","IE"],["Islândia","IS"],["República Tcheca","CZ"],
-  ["Hungria","HU"],["Ucrânia","UA"],["Rússia","RU"]
-];
-const TUNE_URL = "https://www.tunemymusic.com/pt";
-const HISTORY_KEY = "playlist-surpresa-metal-history-v1";
-
-let selectedGenre = GENRES[0];
-let current = null; // {title, genre, country, createdAt, tracks:[...]}
-let audio = null;
-let playingBtn = null;
-
-const $ = id => document.getElementById(id);
-const shuffle = arr => {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+const $=s=>document.querySelector(s);
+const I18N={
+pt:{sub:"Escolha um gênero e o país das bandas. O Metal Odyssey sorteia bandas do Metal Archives, monta a lista e leva você ao TuneMyMusic para gerar a playlist no Spotify, Deezer ou outra plataforma.",genre:"Gênero",country:"País das bandas",anyCountry:"Qualquer país",size:"Tamanho da playlist",tracks:"faixas",go:"Surpreenda-me",generating:"Sorteando bandas…",searching:n=>`Buscando faixas… ${n} pronta(s)`,none:"Nenhuma banda encontrada para essa combinação. Tente outro gênero ou país.",few:n=>`Só consegui montar ${n} faixa(s) dessa vez. Gere de novo para outra lista.`,done:n=>`Playlist pronta com ${n} faixas.`,generate:"Gerar Playlist",copy:"Só copiar a lista",download:"Baixar lista (.txt)",hint:"Ao clicar em Gerar Playlist, a lista é copiada e o TuneMyMusic abre na página de transferência. Lá, escolha “Texto livre”, cole a lista (Ctrl+V), clique em converter e escolha o destino: Spotify, Deezer ou outra plataforma.",copied:"Lista copiada. Cole no campo “Texto livre” do TuneMyMusic.",history:"Playlists anteriores",footer:'Bandas, gêneros e países: <a href="https://www.metal-archives.com/" target="_blank" rel="noopener">Metal Archives</a>. Capas e prévias das faixas: Deezer.',preview:"Ouvir prévia",remove:"Remover faixa"},
+en:{sub:"Pick a genre and the bands' country. Metal Odyssey draws bands from Metal Archives, builds the list and takes you to TuneMyMusic to generate the playlist on Spotify, Deezer or another platform.",genre:"Genre",country:"Bands' country",anyCountry:"Any country",size:"Playlist size",tracks:"tracks",go:"Surprise me",generating:"Drawing bands…",searching:n=>`Finding tracks… ${n} ready`,none:"No bands found for that combination. Try another genre or country.",few:n=>`Only ${n} track(s) this time. Generate again for another list.`,done:n=>`Playlist ready with ${n} tracks.`,generate:"Generate Playlist",copy:"Copy list only",download:"Download list (.txt)",hint:"Clicking Generate Playlist copies the list and opens TuneMyMusic's transfer page. There, choose “Free text”, paste the list (Ctrl+V), click convert and pick the destination: Spotify, Deezer or another platform.",copied:"List copied. Paste it into TuneMyMusic's “Free text” field.",history:"Previous playlists",footer:'Bands, genres and countries: <a href="https://www.metal-archives.com/" target="_blank" rel="noopener">Metal Archives</a>. Track covers and previews: Deezer.',preview:"Play preview",remove:"Remove track"},
+es:{sub:"Elige un género y el país de las bandas. Metal Odyssey sortea bandas de Metal Archives, arma la lista y te lleva a TuneMyMusic para generar la playlist en Spotify, Deezer u otra plataforma.",genre:"Género",country:"País de las bandas",anyCountry:"Cualquier país",size:"Tamaño de la playlist",tracks:"canciones",go:"Sorpréndeme",generating:"Sorteando bandas…",searching:n=>`Buscando canciones… ${n} lista(s)`,none:"No se encontraron bandas para esa combinación. Prueba otro género o país.",few:n=>`Solo conseguí ${n} canción(es) esta vez. Genera de nuevo para otra lista.`,done:n=>`Playlist lista con ${n} canciones.`,generate:"Generar Playlist",copy:"Solo copiar la lista",download:"Descargar lista (.txt)",hint:"Al hacer clic en Generar Playlist, la lista se copia y TuneMyMusic se abre en la página de transferencia. Allí elige “Texto libre”, pega la lista (Ctrl+V), haz clic en convertir y elige el destino: Spotify, Deezer u otra plataforma.",copied:"Lista copiada. Pégala en el campo “Texto libre” de TuneMyMusic.",history:"Playlists anteriores",footer:'Bandas, géneros y países: <a href="https://www.metal-archives.com/" target="_blank" rel="noopener">Metal Archives</a>. Portadas y vistas previas: Deezer.',preview:"Escuchar vista previa",remove:"Quitar canción"}
 };
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const norm = s => String(s ?? "").toLowerCase().normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-const fmtDur = ms => {
-  if (!ms) return "";
-  const s = Math.round(ms / 1000);
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-};
-function setStatus(msg, isError) {
-  const el = $("status");
-  el.textContent = msg || "";
-  el.classList.toggle("error", !!isError);
+let lang=localStorage.getItem("metalOdysseyLang")||"pt";
+const t=()=>I18N[lang];
+const GENRES=["Death Metal","Melodic Death Metal","Technical Death Metal","Brutal Death Metal","Black Metal","Atmospheric Black Metal","Depressive Black Metal","Symphonic Black Metal","Thrash Metal","Speed Metal","Heavy Metal","Power Metal","Progressive Metal","Doom Metal","Stoner Metal","Sludge Metal","Groove Metal","Folk Metal","Viking Metal","Pagan Metal","Symphonic Metal","Gothic Metal","Grindcore","Metalcore","Deathcore","Industrial Metal","Avant-garde Metal","Experimental Metal"];
+let selectedGenre="Death Metal";
+const ISO={"United States":"US","Germany":"DE","Italy":"IT","United Kingdom":"GB","France":"FR","Brazil":"BR","Spain":"ES","Russia":"RU","Canada":"CA","Sweden":"SE","Finland":"FI","Mexico":"MX","Poland":"PL","Netherlands":"NL","Chile":"CL","Australia":"AU","Argentina":"AR","Japan":"JP","Norway":"NO","Indonesia":"ID","Portugal":"PT","Greece":"GR","Ukraine":"UA","Czechia":"CZ","Austria":"AT","Switzerland":"CH","Belgium":"BE","Denmark":"DK","Hungary":"HU","Colombia":"CO","Peru":"PE","Venezuela":"VE","Ireland":"IE","Iceland":"IS","New Zealand":"NZ","South Africa":"ZA","Turkey":"TR","Romania":"RO","Bulgaria":"BG","Croatia":"HR","Serbia":"RS","Slovakia":"SK","Lithuania":"LT","Latvia":"LV","Estonia":"EE","Belarus":"BY","China":"CN","India":"IN","South Korea":"KR","Thailand":"TH","Philippines":"PH","Malaysia":"MY","Singapore":"SG","Israel":"IL","Iran":"IR","Egypt":"EG","Morocco":"MA","Tunisia":"TN","Algeria":"DZ","Ecuador":"EC","Bolivia":"BO","Uruguay":"UY","Paraguay":"PY","Costa Rica":"CR","Guatemala":"GT","Cuba":"CU","Dominican Republic":"DO","Puerto Rico":"PR","Luxembourg":"LU","Slovenia":"SI","Bosnia and Herzegovina":"BA","North Macedonia":"MK","Montenegro":"ME","Albania":"AL","Georgia":"GE","Armenia":"AM","Azerbaijan":"AZ","Kazakhstan":"KZ","Uzbekistan":"UZ","Mongolia":"MN","Vietnam":"VN","Taiwan":"TW","Hong Kong":"HK","Lebanon":"LB","Jordan":"JO","Iraq":"IQ","Pakistan":"PK","Bangladesh":"BD","Nepal":"NP","Sri Lanka":"LK","Kenya":"KE","Nigeria":"NG","Ghana":"GH","Angola":"AO","Mozambique":"MZ","Cyprus":"CY","Malta":"MT","Faroe Islands":"FO"};
+let BANDS=[],playlist=[],audio=null,playingBtn=null;
+const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDur=s=>s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"";
+function setStatus(msg,err=false){const el=$("#status");el.textContent=msg;el.classList.toggle("err",err);}
+function countryName(name){const iso=ISO[name];if(!iso)return name;try{return new Intl.DisplayNames([lang==="pt"?"pt-BR":lang],{type:"region"}).of(iso)||name;}catch(e){return name;}}
+function buildGenres(){
+  $("#genres").innerHTML=GENRES.map(g=>`<button class="chip${g===selectedGenre?" active":""}" data-genre="${esc(g)}">${esc(g)}</button>`).join("");
+  document.querySelectorAll("#genres .chip").forEach(c=>c.addEventListener("click",()=>{selectedGenre=c.dataset.genre;buildGenres();}));
 }
-
-/* ---------- MusicBrainz (com fila: no máximo ~1 pedido por segundo) ---------- */
-let mbChain = Promise.resolve();
-let mbLast = 0;
-function mbFetch(path, params) {
-  const run = async () => {
-    const wait = Math.max(0, mbLast + 1100 - Date.now());
-    if (wait) await new Promise(r => setTimeout(r, wait));
-    mbLast = Date.now();
-    const url = "https://musicbrainz.org/ws/2/" + path + "?" +
-      new URLSearchParams({ ...params, fmt: "json" });
-    let lastError = null;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      try {
-        const res = await fetch(url, { headers: { "Accept": "application/json" } });
-        if (res.ok) return res.json();
-        lastError = new Error("MusicBrainz respondeu " + res.status);
-        if (res.status !== 429 && res.status !== 503) throw lastError;
-      } catch (err) {
-        lastError = err;
-        if (err.message && /respondeu (?!429|503)/.test(err.message)) throw err;
-      }
-      if (attempt < 3) {
-        await new Promise(r => setTimeout(r, 2000 * (attempt + 1) + 1000));
-        mbLast = Date.now();
-      }
-    }
-    throw lastError || new Error("MusicBrainz não respondeu");
-  };
-  const p = mbChain.then(run, run);
-  mbChain = p.catch(() => {});
-  return p;
+function buildCountries(){
+  const sel=$("#country"),current=sel.value;
+  const countries=[...new Set(BANDS.map(b=>b[2]))].sort((a,b)=>countryName(a).localeCompare(countryName(b)));
+  sel.innerHTML=`<option value="">${esc(t().anyCountry)}</option>`+countries.map(c=>`<option value="${esc(c)}">${esc(countryName(c))}</option>`).join("");
+  sel.value=current||"";
 }
-
-function deezerSearch(q) {
-  // A API do Deezer não libera leitura direta de outro site; JSONP é o caminho oficial.
-  return new Promise(resolve => {
-    const cb = "dzcb" + Math.random().toString(36).slice(2);
-    const script = document.createElement("script");
-    const done = data => {
-      delete window[cb];
-      script.remove();
-      resolve(data);
-    };
-    window[cb] = done;
-    script.onerror = () => done(null);
-    script.src = "https://api.deezer.com/search?" +
-      new URLSearchParams({ q, limit: "10", output: "jsonp", callback: cb });
+function applyLang(){
+  document.documentElement.lang=lang==="pt"?"pt-BR":lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t()[el.dataset.i18n];});
+  $("#footer").innerHTML=t().footer;
+  document.querySelectorAll("#langs button").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
+  buildCountries();renderTracks();renderHistory();
+}
+document.querySelectorAll("#langs button").forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.lang;localStorage.setItem("metalOdysseyLang",lang);applyLang();}));
+$("#size").addEventListener("input",e=>$("#sizeVal").textContent=e.target.value);
+let jsonpSeq=0;
+function deezer(path){
+  return new Promise((resolve,reject)=>{
+    const cb="dz"+(++jsonpSeq)+"_"+Date.now();
+    const script=document.createElement("script");
+    const timer=setTimeout(()=>{cleanup();reject(new Error("timeout"));},12000);
+    function cleanup(){clearTimeout(timer);delete window[cb];script.remove();}
+    window[cb]=data=>{cleanup();resolve(data);};
+    script.onerror=()=>{cleanup();reject(new Error("deezer"));};
+    script.src="https://api.deezer.com/"+path+(path.includes("?")?"&":"?")+"output=jsonp&callback="+cb;
     document.head.appendChild(script);
-    setTimeout(() => { if (window[cb]) done(null); }, 8000);
   });
 }
-
-async function deezerMatch(artist, title) {
-  try {
-    const q = artist + " " + title;
-    const data = await deezerSearch(q);
-    if (!data) return null;
-    const na = norm(artist), nt = norm(title);
-    const hit = (data.data || []).find(t =>
-      norm(t.artist && t.artist.name) === na &&
-      (norm(t.title) === nt || norm(t.title).startsWith(nt) || nt.startsWith(norm(t.title))));
-    if (!hit) return null;
-    return {
-      preview: hit.preview || "",
-      cover: (hit.album && (hit.album.cover_medium || hit.album.cover)) || "",
-      durationMs: hit.duration ? hit.duration * 1000 : 0,
-      deezerUrl: hit.link || ""
-    };
-  } catch { return null; }
+async function trackForBand(band){
+  const [name,genre,country,maUrl]=band;
+  const found=await deezer("search/artist?q="+encodeURIComponent(name)+"&limit=5");
+  const artist=(found.data||[]).find(a=>norm(a.name)===norm(name));
+  if(!artist)return null;
+  const albums=await deezer(`artist/${artist.id}/albums?limit=50`);
+  const studio=(albums.data||[]).filter(a=>(a.record_type==="album"||!a.record_type)&&!/\b(live|ao vivo|en vivo|greatest hits|best of|collection|compilation)\b/i.test(a.title));
+  if(!studio.length)return null;
+  const album=studio[Math.floor(Math.random()*studio.length)];
+  const tracks=await deezer(`album/${album.id}/tracks?limit=50`);
+  const usable=(tracks.data||[]).filter(tr=>tr.duration>=60&&!/^(intro|outro|interlude|interlúdio)\b/i.test(tr.title));
+  const pool=usable.length?usable:(tracks.data||[]);
+  if(!pool.length)return null;
+  const tr=pool[Math.floor(Math.random()*pool.length)];
+  return {band:name,genre,country,maUrl,title:tr.title,album:album.title,year:(album.release_date||"").slice(0,4),duration:tr.duration,cover:album.cover_medium||album.cover||"",preview:tr.preview||"",deezerUrl:tr.link||""};
 }
-
-async function artistPool(genreTag, countryCode) {
-  let query = 'tag:"' + genreTag + '"';
-  if (countryCode) query += " AND country:" + countryCode;
-  const first = await mbFetch("artist/", { query, limit: "100", offset: "0" });
-  let artists = first.artists || [];
-  const count = first.count || artists.length;
-  if (count > 100) {
-    const offset = Math.floor(Math.random() * (count - 100));
-    const page = await mbFetch("artist/", { query, limit: "100", offset: String(offset) });
-    if ((page.artists || []).length >= 10) artists = page.artists;
-  }
-  return shuffle(artists.filter(a => !a.type || a.type === "Group"));
-}
-
-async function trackFromArtist(artist) {
-  const detail = await mbFetch("artist/" + artist.id,
-    { inc: "url-rels+release-groups" });
-  const maRel = (detail.relations || []).find(r =>
-    r.url && /metal-archives\.com\/bands\//.test(r.url.resource || ""));
-  const maUrl = maRel ? maRel.url.resource : "";
-
-  const groups = shuffle((detail["release-groups"] || []).filter(g =>
-    g["primary-type"] === "Album" &&
-    !(g["secondary-types"] || []).length &&
-    !/\blive\b/i.test(g.title)));
-  if (!groups.length) return null;
-
-  for (const group of groups.slice(0, 3)) {
-    const relData = await mbFetch("release/",
-      { "release-group": group.id, inc: "recordings", limit: "25" });
-    const releases = (relData.releases || [])
-      .map(r => ({
-        release: r,
-        tracks: (r.media || []).flatMap(m => m.tracks || [])
-      }))
-      .filter(x => x.tracks.length >= 3)
-      .sort((a, b) => String(a.release.date || "9999")
-        .localeCompare(String(b.release.date || "9999")));
-    if (!releases.length) continue;
-
-    const { release, tracks } = releases[0];
-    const usable = tracks.filter(t =>
-      !/^(intro|outro|interlude)$/i.test(t.title.trim()) &&
-      (!t.length || t.length >= 60000));
-    const pick = shuffle(usable.length ? usable : tracks)[0];
-    if (!pick) continue;
-
-    const year = (group["first-release-date"] || release.date || "").slice(0, 4);
-    const match = await deezerMatch(detail.name, pick.title);
-    return {
-      artist: detail.name,
-      title: pick.title,
-      album: group.title,
-      year,
-      durationMs: (match && match.durationMs) || pick.length || 0,
-      cover: (match && match.cover) ||
-        "https://coverartarchive.org/release-group/" + group.id + "/front-250",
-      preview: (match && match.preview) || "",
-      deezerUrl: (match && match.deezerUrl) || "",
-      maUrl
-    };
-  }
-  return null;
-}
-
-async function generate() {
-  const btn = $("generate");
-  const countrySel = $("country");
-  const countryName = countrySel.options[countrySel.selectedIndex].text;
-  const countryCode = countrySel.value;
-  const size = Number($("size").value);
-  btn.disabled = true;
-  stopAudio();
-  try {
-    setStatus("Procurando bandas de " + selectedGenre[0] +
-      (countryCode ? " do país " + countryName : "") + "…");
-    const pool = await artistPool(selectedGenre[1], countryCode);
-    if (!pool.length) {
-      setStatus("Não encontrei bandas com esse gênero e país. Tente outra combinação.", true);
-      return;
+async function generate(){
+  const btn=$("#go");btn.disabled=true;
+  playlist=[];renderTracks();$("#result").classList.add("hidden");
+  setStatus(t().generating);
+  try{
+    if(!BANDS.length)BANDS=await(await fetch("bands.json")).json();
+    const country=$("#country").value,want=Number($("#size").value),term=selectedGenre.toLowerCase();
+    const pool=BANDS.filter(b=>b[1].toLowerCase().includes(term)&&(!country||b[2]===country));
+    if(!pool.length){setStatus(t().none,true);return;}
+    shuffle(pool);
+    const seen=new Set(),seenBands=new Set(),queue=[];
+    for(const b of pool){const k=norm(b[0]);if(seenBands.has(k))continue;seenBands.add(k);queue.push(b);if(queue.length>=140)break;}
+    let idx=0;
+    while(playlist.length<want&&idx<queue.length){
+      const batch=queue.slice(idx,idx+5);idx+=batch.length;
+      const results=await Promise.allSettled(batch.map(trackForBand));
+      for(const r of results){
+        if(r.status!=="fulfilled"||!r.value)continue;
+        const key=norm(r.value.band)+"|"+norm(r.value.title);
+        if(seen.has(key))continue;
+        seen.add(key);playlist.push(r.value);
+        if(playlist.length>=want)break;
+      }
+      setStatus(t().searching(Math.min(playlist.length,want)));
+      renderTracks();
+      if(playlist.length)$("#result").classList.remove("hidden");
+      if(playlist.length<want&&idx<queue.length)await new Promise(r=>setTimeout(r,1200));
     }
-    const tracks = [];
-    const seen = new Set();
-    const maxAttempts = Math.min(pool.length, size * 3);
-    for (let i = 0; i < maxAttempts && tracks.length < size; i++) {
-      setStatus("Sorteando… " + tracks.length + " de " + size +
-        " faixas (consultando " + pool[i].name + ")");
-      try {
-        const track = await trackFromArtist(pool[i]);
-        if (!track) continue;
-        const key = norm(track.artist) + "|" + norm(track.title);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        tracks.push(track);
-        renderTracks(tracks, selectedGenre[0], countryName);
-      } catch { /* banda falhou: segue para a próxima */ }
-    }
-    if (!tracks.length) {
-      setStatus("Não consegui montar a lista agora. Tente de novo em instantes.", true);
-      return;
-    }
-    current = {
-      title: selectedGenre[0] + (countryCode ? " — " + countryName : " — vários países"),
-      genre: selectedGenre[0],
-      country: countryName,
-      createdAt: new Date().toISOString(),
-      tracks
-    };
-    saveHistory(current);
-    renderHistory();
-    setStatus(tracks.length < size
-      ? "Montei " + tracks.length + " faixas — foi o que encontrei com álbuns completos nessa combinação."
-      : "Playlist pronta com " + tracks.length + " faixas.");
-  } catch (err) {
-    setStatus("Algo falhou na busca (" + err.message + "). Tente novamente.", true);
-  } finally {
-    btn.disabled = false;
-  }
+    if(!playlist.length){setStatus(t().none,true);return;}
+    setStatus(playlist.length<want?t().few(playlist.length):t().done(playlist.length));
+    saveHistory();
+  }catch(e){setStatus(t().none,true);}
+  finally{btn.disabled=false;}
 }
-
-/* ---------- Renderização ---------- */
-function renderTracks(tracks, genre, countryName) {
-  $("resultPanel").classList.remove("hidden");
-  $("playlistTitle").textContent =
-    genre + (countryName && countryName !== "Qualquer país"
-      ? " — " + countryName : " — vários países");
-  $("playlistCount").textContent = tracks.length +
-    (tracks.length === 1 ? " faixa" : " faixas");
-  $("tracks").innerHTML = tracks.map((t, i) => `
-    <li class="track">
-      <span class="num">${i + 1}</span>
-      <span class="cover-wrap">
-        <span class="cover cover-fallback">${esc((t.artist || "?").slice(0, 1))}</span>
-        ${t.cover ? `<img class="cover" src="${esc(t.cover)}" alt="Capa de ${esc(t.album)}" loading="lazy" onerror="this.remove()">` : ""}
-      </span>
-      <div>
-        <div class="t-title">${esc(t.artist)} — ${esc(t.title)}</div>
-        <div class="t-meta">${esc(t.album)}${t.year ? " (" + esc(t.year) + ")" : ""}
-          ${t.durationMs ? " · " + fmtDur(t.durationMs) : ""}
-          ${t.maUrl ? ` · <a href="${esc(t.maUrl)}" target="_blank" rel="noopener">Metal Archives</a>` : ""}
-          ${t.deezerUrl ? ` · <a href="${esc(t.deezerUrl)}" target="_blank" rel="noopener">Deezer</a>` : ""}
-        </div>
+$("#go").addEventListener("click",generate);
+function renderTracks(){
+  $("#tracks").innerHTML=playlist.map((tr,i)=>`
+    <div class="track">
+      ${tr.cover?`<img class="cover" src="${esc(tr.cover)}" alt="">`:`<div class="cover cover-fallback">${esc(tr.band[0]||"?")}</div>`}
+      <div class="tinfo">
+        <div class="tband">${esc(tr.band)}</div>
+        <div class="ttitle">${esc(tr.title)}</div>
+        <div class="talbum">${esc(tr.album)}${tr.year?" · "+esc(tr.year):""} · ${esc(tr.genre)} · ${esc(countryName(tr.country))}</div>
+        <div class="tlinks"><a href="${esc(tr.maUrl)}" target="_blank" rel="noopener">Metal Archives</a>${tr.deezerUrl?`<a href="${esc(tr.deezerUrl)}" target="_blank" rel="noopener">Deezer</a>`:""}</div>
       </div>
-      <div class="actions">
-        ${t.preview ? `<button class="iconbtn" data-play="${i}" aria-label="Ouvir prévia">▶</button>` : ""}
-        <button class="iconbtn" data-remove="${i}" aria-label="Remover faixa">✕</button>
-      </div>
-    </li>`).join("");
-}
-
-function stopAudio() {
-  if (audio) { audio.pause(); audio = null; }
-  if (playingBtn) { playingBtn.textContent = "▶"; playingBtn = null; }
-}
-
-$("tracks").addEventListener("click", ev => {
-  const playBtn = ev.target.closest("[data-play]");
-  const removeBtn = ev.target.closest("[data-remove]");
-  if (!current) return;
-  if (playBtn) {
-    const track = current.tracks[Number(playBtn.dataset.play)];
-    if (playingBtn === playBtn) { stopAudio(); return; }
-    stopAudio();
-    audio = new Audio(track.preview);
-    audio.play().catch(() => {});
-    audio.onended = stopAudio;
-    playingBtn = playBtn;
-    playBtn.textContent = "⏸";
-  }
-  if (removeBtn) {
-    stopAudio();
-    current.tracks.splice(Number(removeBtn.dataset.remove), 1);
-    renderTracks(current.tracks, current.genre, current.country);
-  }
-});
-
-/* ---------- Exportação ---------- */
-const listText = () =>
-  current.tracks.map(t => t.artist + " - " + t.title).join("\n");
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try { ok = document.execCommand("copy"); } catch {}
-    ta.remove();
-    return ok;
-  }
-}
-
-$("sendTune").addEventListener("click", async () => {
-  if (!current || !current.tracks.length) return;
-  const ok = await copyText(listText());
-  window.open(TUNE_URL, "_blank", "noopener");
-  setStatus(ok
-    ? "Lista copiada. No TuneMyMusic, escolha Texto livre e cole."
-    : "Não consegui copiar automaticamente — use o botão de baixar a lista.", !ok);
-});
-$("copyList").addEventListener("click", async () => {
-  if (!current || !current.tracks.length) return;
-  const ok = await copyText(listText());
-  setStatus(ok ? "Lista copiada." : "Não consegui copiar.", !ok);
-});
-$("downloadList").addEventListener("click", () => {
-  if (!current || !current.tracks.length) return;
-  const blob = new Blob([listText() + "\n"], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "playlist-surpresa-metal.txt";
-  a.click();
-  URL.revokeObjectURL(a.href);
-});
-
-/* ---------- Histórico (localStorage) ---------- */
-function loadHistory() {
-  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
-  catch { return []; }
-}
-function saveHistory(playlist) {
-  const all = [playlist, ...loadHistory()].slice(0, 20);
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(all)); } catch {}
-}
-function renderHistory() {
-  const all = loadHistory();
-  $("historyPanel").classList.toggle("hidden", !all.length);
-  $("history").innerHTML = all.map((p, i) => `
-    <div class="history-item">
-      <div>
-        <strong>${esc(p.title)}</strong>
-        <div class="t-meta">${p.tracks.length} faixas ·
-          ${new Date(p.createdAt).toLocaleDateString("pt-BR")}</div>
-      </div>
-      <button class="smallbtn" data-history="${i}">Abrir</button>
+      <span class="dur">${fmtDur(tr.duration)}</span>
+      ${tr.preview?`<button class="iconbtn" data-preview="${i}" title="${esc(t().preview)}">▶</button>`:""}
+      <button class="iconbtn remove" data-remove="${i}" title="${esc(t().remove)}">✕</button>
     </div>`).join("");
+  document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{playlist.splice(Number(b.dataset.remove),1);renderTracks();}));
+  document.querySelectorAll("[data-preview]").forEach(b=>b.addEventListener("click",()=>{
+    const tr=playlist[Number(b.dataset.preview)];
+    if(audio&&playingBtn===b){audio.pause();audio=null;b.textContent="▶";playingBtn=null;return;}
+    if(audio)audio.pause();
+    if(playingBtn)playingBtn.textContent="▶";
+    audio=new Audio(tr.preview);playingBtn=b;b.textContent="⏸";
+    audio.onended=()=>{b.textContent="▶";audio=null;playingBtn=null;};
+    audio.play();
+  }));
 }
-$("history").addEventListener("click", ev => {
-  const btn = ev.target.closest("[data-history]");
-  if (!btn) return;
-  const playlist = loadHistory()[Number(btn.dataset.history)];
-  if (!playlist) return;
-  stopAudio();
-  current = JSON.parse(JSON.stringify(playlist));
-  renderTracks(current.tracks, current.genre, current.country);
-  $("resultPanel").scrollIntoView({ behavior: "smooth" });
+const listText=()=>playlist.map(tr=>`${tr.band} - ${tr.title}`).join("\n");
+async function copyList(){
+  try{await navigator.clipboard.writeText(listText());return true;}
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=listText();document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand("copy");}catch(_){}
+    ta.remove();return ok;
+  }
+}
+$("#generate").addEventListener("click",async()=>{
+  await copyList();setStatus(t().copied);
+  window.open("https://www.tunemymusic.com/pt/transfer","_blank","noopener");
 });
-
-/* ---------- Controles ---------- */
-$("genres").innerHTML = GENRES.map((g, i) =>
-  `<button class="chip" data-genre="${i}" aria-pressed="${i === 0}">${esc(g[0])}</button>`
-).join("");
-$("genres").addEventListener("click", ev => {
-  const chip = ev.target.closest("[data-genre]");
-  if (!chip) return;
-  selectedGenre = GENRES[Number(chip.dataset.genre)];
-  document.querySelectorAll("[data-genre]").forEach(c =>
-    c.setAttribute("aria-pressed", String(c === chip)));
+$("#copy").addEventListener("click",async()=>{if(await copyList())setStatus(t().copied);});
+$("#download").addEventListener("click",()=>{
+  const blob=new Blob([listText()],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="metal-odyssey.txt";a.click();URL.revokeObjectURL(a.href);
 });
-$("country").innerHTML = COUNTRIES.map(([name, code]) =>
-  `<option value="${code}"${code === "BR" ? " selected" : ""}>${esc(name)}</option>`
-).join("");
-$("size").addEventListener("input", () => {
-  $("sizeVal").textContent = $("size").value + " faixas";
-});
-$("generate").addEventListener("click", generate);
-renderHistory();
+function saveHistory(){
+  const country=$("#country").value;
+  const item={genre:selectedGenre,country:country?countryName(country):t().anyCountry,count:playlist.length,date:new Date().toISOString()};
+  const hist=JSON.parse(localStorage.getItem("metalOdysseyHistory")||"[]");
+  hist.unshift(item);localStorage.setItem("metalOdysseyHistory",JSON.stringify(hist.slice(0,20)));
+  renderHistory();
+}
+function renderHistory(){
+  const hist=JSON.parse(localStorage.getItem("metalOdysseyHistory")||"[]");
+  $("#historyPanel").classList.toggle("hidden",!hist.length);
+  $("#history").innerHTML=hist.map(h=>`<div class="history-item"><div>${esc(h.genre)} · ${esc(h.country)}</div><span>${h.count} · ${new Date(h.date).toLocaleDateString(lang==="pt"?"pt-BR":lang)}</span></div>`).join("");
+}
+buildGenres();
+fetch("bands.json").then(r=>r.json()).then(data=>{BANDS=data;buildCountries();}).catch(()=>{});
+applyLang();
 </script>
 </body>
 </html>
